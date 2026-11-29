@@ -37,8 +37,8 @@ A VS Code-style Source Control mod with branch switching, explicit upstream push
 1. Open a changed file or a file tab.
 2. Hover over a line and click the **+** beside its number to comment. Double-click a line to select the row and keep its **+** visible. In a diff, drag across code rows to select a range, or click the first line and **Shift-click** the last.
 3. With a line or range selected, click its **+** or press **⌘⇧I** to open or focus the comment box.
-4. Write your feedback and press Enter (or click **Save comment**). The card closes and the line keeps a comment badge; click the badge to reopen the thread, add another comment, edit one, or send it.
-5. In the reopened thread, choose an idle agent in the same Herdr space, then click **Send to agent** (or press Enter). A successful send closes the card too.
+4. Write your feedback and press **Enter** (or click **Save comment**). The card closes and the line keeps a comment badge; click the badge to reopen the thread, add another comment or edit one. Write as many comments as you like this way.
+5. Press **Shift+Enter** in the diff (or file view) to send **all** unsent comments to your agent as one message. With one idle agent in the space it is chosen for you; with several, pick one in **Comments** first. A toast confirms the send, and the sent comments are removed. To send a single comment instead, reopen its thread and click **Send to agent**.
 
 Press **Esc** to close an inline thread. Reopen it to continue your draft.
 
@@ -102,6 +102,7 @@ Bottom keycaps wrap to fit Source Control, diff, file-preview and history views,
 | Enter | Source Control, working diff or file preview | Edit the selected working file or line. |
 | `l` | Source Control, diff or file preview | Open commit history. |
 | `s` / `u` | Source Control | Stage / unstage the selected whole file when available. |
+| Shift+Enter | Working diff or file preview | Send every unsent saved comment to the agent (shown as **⇧ Enter · Send N comments** while any are waiting). In the comment box itself Shift+Enter is still a new line. |
 | `z` | Source Control or diff pane | Zoom the diff pane to the full tab area (and back). Same as the pane header's zoom button or `⌘⇧Enter` on the focused pane. |
 | Enter | History | Open the selected commit, file or all-files review. |
 | `l` / Esc | History | Return to commits, or close history from the commit list. |
@@ -112,7 +113,9 @@ Drag across diff rows to select a range. Dragging toward the top or bottom edge 
 
 ### Sending comments
 
-Open **Comments** from the Source Control header. **Send all (N)** delivers every saved comment as one message, ordered by file and line, to the chosen agent; a single available agent is chosen for you, with several you pick one. Delivery waits for the agent to be idle or finished, and the comments are removed only after it succeeds.
+**Quick path:** write a comment and press Enter (it saves and the card closes), repeat for more lines, then press Shift+Enter in the diff to send them all. A toast tells you if it needs an agent chosen or none is idle.
+
+Or open **Comments** from the Source Control header. **Send all (N)** delivers every saved comment as one message, ordered by file and line, to the chosen agent; a single available agent is chosen for you, with several you pick one. Delivery waits for the agent to be idle or finished, and the comments are removed only after it succeeds.
 
 ## Branch switching and Git actions
 

@@ -6,7 +6,7 @@
 //   canUnstage, canOpen, canHistory, historyMode }. All booleans default to falsy/enabled as
 // noted below when absent, so a caller only needs to set what applies to it.
 //
-// Returns one of "previous", "next", "edit", "history", "zoom", "stage", "unstage", "open", "back", or
+// Returns one of "previous", "next", "edit", "history", "zoom", "stage", "unstage", "open", "back", "send-comments", or
 // null when the keystroke means nothing here (unhandled keys, modified chords and text input all
 // fall through to null so the view's own handling, or the browser default, still runs).
 function isModified(e) {
@@ -17,10 +17,15 @@ function isModified(e) {
 const SURFACES = new Set(["panel", "diff", "file", "history"]);
 
 export function reviewAction(event, context = {}) {
-  if (!event || context.typing || isModified(event)) return null;
+  if (!event || context.typing) return null;
   const key = event.key;
   const surface = context.surface;
   if (!SURFACES.has(surface)) return null;
+  // Shift+Enter sends every unsent saved comment to the agent (Enter alone saved the comment and closed its card).
+  // Only on the working-tree views, and only when the caller says there is something to send.
+  const m = event.modifiers ?? {};
+  if (key === "enter" && m.shift && !m.platform && !m.control && !m.alt) return surface !== "history" && context.canSendComments ? "send-comments" : null;
+  if (isModified(event)) return null;
 
   if (surface === "history") {
     if (key === "l" || key === "escape") return "back";

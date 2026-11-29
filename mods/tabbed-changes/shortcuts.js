@@ -38,7 +38,10 @@ export function footerActions(surface, context = {}) {
       ...zoom,
     ];
   }
-  return [...shared, ...zoom]; // diff | file
+  // "⇧ Enter" appears only while saved comments are waiting to be sent.
+  const waiting = Number(context.unsentComments) || 0;
+  const send = waiting > 0 ? [{ key: "⇧ Enter", label: `Send ${waiting} comment${waiting === 1 ? "" : "s"}`, action: "send-comments", enabled: Boolean(context.canSendComments) }] : [];
+  return [...shared, ...send, ...zoom]; // diff | file
 }
 
 function keycap(t, item, onAction) {
