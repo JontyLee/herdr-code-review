@@ -34,18 +34,18 @@ export const unsentCount = source => (source?.root ? commentsFor(source) : []).f
 // Shift+Enter in the diff or file view: send every unsent saved comment for this repository to the idle agent in the
 // space, as one message. Says by toast what happened, because no card is open to show it.
 let lastTarget = null;
+export const rememberTarget = address => { lastTarget = address; }; // a pick in the card or the Comments list sticks for Shift+Enter
 export function sendAllUnsent(source, space, cx) {
   const unsent = (source?.root ? commentsFor(source) : []).filter(n => !n.sentAt);
   if (!unsent.length) { notify({ title: 'No comments to send', body: 'Select a line, press ⌘⇧I, and press Enter to save one.', level: 'info', timeout: 3500 }); return; }
   const idle = idleCommentAgents(space);
   if (!idle.length) { notify({ title: 'No idle agent in this space', body: 'Start one, or wait for it to finish, then press Shift+Enter again.', level: 'warning', timeout: 4500 }); return; }
-  lastTarget = defaultTarget(lastTarget, idle);
-  if (!lastTarget) { notify({ title: 'Several agents are idle', body: 'Open Comments (the speech-bubble button in Source Control) and choose which one to send to.', level: 'warning', timeout: 5000 }); return; }
+  lastTarget = defaultTarget(lastTarget, idle); // the last one picked, else the only idle one, else the most recently active
   const target = lastTarget, agent = agents().find(a => a.address === target), name = agent?.program?.name ?? agent?.app ?? 'the agent';
   cx.spawn(async () => {
     try {
       await sendSavedComments(unsent, target, space);
-      notify({ title: `Sent ${unsent.length} comment${unsent.length === 1 ? '' : 's'}`, body: `to ${name} (${target})`, level: 'success', timeout: 3500 });
+      notify({ title: `Sent ${unsent.length} comment${unsent.length === 1 ? '' : 's'}`, body: `to ${name} (${target}). Pick another agent in Comments to change it.`, level: 'success', timeout: 3500 });
     } catch (e) { notify({ title: 'Could not send the comments', body: String(e.message ?? e), level: 'error', timeout: 6000 }); }
   });
 }
@@ -209,7 +209,7 @@ export class InlineComments extends View {
         .child(div().flex_none().text_size(11).font_semibold().text_color(t.foreground).child(`Saved comments (${notes.length})`))
         .when(notes.length > 0, e => e.child(commentAgentPicker(t, {
           id: 'line-agents', agents: idle, busy: busyCommentAgents(this.space).length, target: this.target, enabled: !this.busy,
-          select: (address, cx) => { this.target = address; cx.notify(); },
+          select: (address, cx) => { this.target = address; rememberTarget(address); cx.notify(); },
         }))))
       .when(!notes.length, e => e.child(div().flex_1().text_color(t.dim).child('No saved comments on this line.')))
       .when(notes.length > 0, e => e.child(v_flex().id('line-thread').flex_1().min_h(0).gap(6).overflow_y_scrollbar()

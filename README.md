@@ -38,7 +38,7 @@ A VS Code-style Source Control mod with branch switching, explicit upstream push
 2. Hover over a line and click the **+** beside its number to comment. Double-click a line to select the row and keep its **+** visible. In a diff, drag across code rows to select a range, or click the first line and **Shift-click** the last.
 3. With a line or range selected, click its **+** or press **⌘⇧I** to open or focus the comment box.
 4. Write your feedback and press **Enter** (or click **Save comment**). The card closes and the line keeps a comment badge; click the badge to reopen the thread, add another comment or edit one. Write as many comments as you like this way.
-5. Press **Shift+Enter** in the diff (or file view) to send **all** unsent comments to your agent as one message. With one idle agent in the space it is chosen for you; with several, pick one in **Comments** first. A toast confirms the send, and the sent comments are removed. To send a single comment instead, reopen its thread and click **Send to agent**.
+5. Press **Shift+Enter** in the diff (or file view) to send **all** unsent comments to your agent as one message. With one idle agent in the space it is chosen for you; with several, the one that was active most recently is chosen. The toast names it, and you can pick a different one in **Comments** (your pick sticks). A toast confirms the send, and the sent comments are removed. To send a single comment instead, reopen its thread and click **Send to agent**.
 
 Press **Esc** to close an inline thread. Reopen it to continue your draft.
 
@@ -113,7 +113,7 @@ Drag across diff rows to select a range. Dragging toward the top or bottom edge 
 
 ### Sending comments
 
-**Quick path:** write a comment and press Enter (it saves and the card closes), repeat for more lines, then press Shift+Enter in the diff to send them all. A toast tells you if it needs an agent chosen or none is idle.
+**Quick path:** write a comment and press Enter (it saves and the card closes), repeat for more lines, then press Shift+Enter in the diff to send them all. A toast names the agent it went to, or tells you if none is idle.
 
 Or open **Comments** from the Source Control header. **Send all (N)** delivers every saved comment as one message, ordered by file and line, to the chosen agent; a single available agent is chosen for you, with several you pick one. Delivery waits for the agent to be idle or finished, and the comments are removed only after it succeeds.
 

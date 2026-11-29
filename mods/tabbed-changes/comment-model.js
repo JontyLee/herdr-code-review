@@ -106,8 +106,14 @@ export async function sendAllAndRemove({ notes, read, write, ...delivery }) {
 }
 // The agent to preselect: the current choice while it can still take comments, else the only one available.
 // With several to choose from it stays unset: a wrong silent default would send code to the wrong agent.
-export const defaultTarget = (current, agents) =>
-  agents.some(a => a.address === current) ? current : agents.length === 1 ? agents[0].address : null;
+// The agent to preselect: the current choice while it can still take comments; else the only one; else the one that
+// changed state most recently (highest `seq`), which is the one you were last working with. Callers say which agent was
+// used (a toast names it), and the picker changes it.
+export const defaultTarget = (current, agents) => {
+  if (agents.some(a => a.address === current)) return current;
+  if (!agents.length) return null;
+  return [...agents].sort((a, b) => (b.seq ?? 0) - (a.seq ?? 0))[0].address;
+};
 export const lineLabel = context => context?.endLine>context?.line ? `${context.line}-${context.endLine}` : String(context?.line??'');
 export function selectionCovers(selection, line) {
   return Boolean(selection && line && selection.path === line.path && selection.side === line.side &&
