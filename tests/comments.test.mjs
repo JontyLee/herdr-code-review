@@ -60,7 +60,10 @@ assert.equal(C.refusedBecauseDone({code:0}),false);assert.equal(C.refusedBecause
   await assert.rejects(()=>C.sendAllAndRemove({notes:store,target:'t1',space:'s1',agents:[target],send:async()=>({code:1,stderr:'offline'}),read:()=>store,write:()=>assert.fail()}),/offline/); assert.equal(store.length,1,'kept after a failed send'); }
 assert.equal(C.defaultTarget('t1',[{address:'t1'},{address:'t2'}]),'t1','keeps a still-valid choice');
 assert.equal(C.defaultTarget(null,[{address:'t2'}]),'t2','the only agent is preselected');
-assert.equal(C.defaultTarget(null,[{address:'t1'},{address:'t2'}]),null,'several agents: no silent default');
+assert.equal(C.defaultTarget(null,[{address:'t1',seq:3},{address:'t2',seq:9},{address:'t3',seq:5}]),'t2','several idle agents: the most recently active one');
+assert.equal(C.defaultTarget(null,[{address:'t1'},{address:'t2'}]),'t1','no activity info: the first, never nothing');
+assert.equal(C.defaultTarget('t1',[{address:'t1',seq:1},{address:'t2',seq:9}]),'t1','an earlier pick still wins while it is idle');
+assert.equal(C.defaultTarget('t9',[{address:'t1',seq:1},{address:'t2',seq:9}]),'t2','a pick that is no longer idle falls back to the most recent');
 assert.equal(C.defaultTarget('gone',[]),null);
 console.log('comments ok');
 assert.equal(typeof C.forLine,'function','comments must be attached to individual lines');
