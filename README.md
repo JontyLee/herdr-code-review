@@ -159,15 +159,15 @@ The diff compares the working tree with the last commit shared by your branch an
 
 Requires Git 2.x with `git switch` support, a compatible Herdr app, and its `herdr-core` CLI on PATH for read-only review-pane metadata lookup. Developed and checked on macOS with Herdr 0.1.12. Neovim is optional; it is only needed for the editor action.
 
-From this repository:
+From a checkout of this repository, one command installs it:
 
 ```sh
-mkdir -p ~/.config/herdr-app/mods
-cp -R mods/tabbed-changes ~/.config/herdr-app/mods/
-herdr-app check ~/.config/herdr-app/mods/tabbed-changes
+./install.sh --layout
 ```
 
-That is the whole install: Herdr hot-loads the mod, and **no layout change is required**. Open the panel anywhere with:
+That copies the mod into Herdr, checks it, builds a layout from Herdr's own `main` with its **Changes** button pointed at this mod, and switches to it, so there is no JSON to edit. It is safe to re-run: the previous mod folder and any layout it edits are backed up first (to `~/.config/herdr-app/backups/` and next to the layout file). Switch back any time with `⌘⇧L`; your other layouts are never touched.
+
+Prefer to leave your layouts alone? Run `./install.sh` without `--layout` (or copy `mods/tabbed-changes` to `~/.config/herdr-app/mods/` yourself) and **no layout change is needed**. Herdr hot-loads the mod; open the panel anywhere with:
 
 ```sh
 herdr-app do pane.split --direction right --mod tabbed-changes
@@ -175,23 +175,23 @@ herdr-app do pane.split --direction right --mod tabbed-changes
 
 It opens Source Control as a pane beside the one you are in. It splits, zooms and closes like any pane, and Herdr saves it with its tab. Diffs, comments and the shortcut bar work the same as when it lives in a layout.
 
-### Optional: use it as your Changes panel
+### Doing the layout step by hand
 
-If you want it to replace Herdr's built-in Changes panel for good, so the tab bar's **Changes** button opens it, point a layout at it. Herdr's shipped layouts are read-only (replaced on every start), so this needs your own copy of one; that is the only reason a layout clone appears here, and nothing else depends on it:
+`./install.sh --layout` does exactly this. Herdr's shipped layouts are read-only (replaced on every start), so the Changes button can only point at this mod from a layout of your own:
 
 ```sh
 herdr-app do layout.clone '{"name":"main","as":"tabbed-changes"}'
 ```
 
-In `~/.config/herdr-app/layouts/tabbed-changes.json`, change the existing Changes block's `"mod": "changes"` to `"mod": "tabbed-changes"`. Keep the rest of the layout intact.
+In `~/.config/herdr-app/layouts/tabbed-changes.json`, change the existing Changes block's `"mod": "changes"` to `"mod": "tabbed-changes"`. Keep the rest of the layout intact. To use the mod inside a layout you already have, change that layout's Changes block the same way.
 
-If you use the optional layout above and it has a pane header, set its `header.content` to `{"mod":"tabbed-changes","props":{"role":"pane-header"}}` to show **Code Review** over review panes.
+If your layout has a pane header, set its `header.content` to `{"mod":"tabbed-changes","props":{"role":"pane-header"}}` to show **Code Review** over review panes.
 
 The internal mod ID, folder, layout references, asset paths, and saved-state keys remain `tabbed-changes` for compatibility with existing installations.
 
 ### Jump to Changes with a key (optional)
 
-With the optional layout above, add a hidden controller block to its `floating` list and bind a key to it. The key then shows the panel and selects its Changes tab from anywhere:
+In a layout, add a hidden controller block to its `floating` list and bind a key to it. The key then shows the panel and selects its Changes tab from anywhere:
 
 ```json
 // layouts/<name>.json, in "floating"
