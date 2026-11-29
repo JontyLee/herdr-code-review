@@ -63,3 +63,18 @@ console.log('Scoped review keyboard decisions and text-input/history safeguards 
   }
   assert.equal(reviewAction(key('enter', send), { surface: 'history', canSendComments: true, canOpen: true }), null, 'history never sends');
 }
+
+// Real key events name their modifiers in `keystroke`; the `modifiers` flags can be empty. Shift+Enter must still
+// be Shift+Enter, never a plain Enter (which means "Edit in Neovim").
+{
+  const real = (keystroke, flags = {}) => ({ key: keystroke.split('-').at(-1), keystroke, modifiers: flags });
+  for (const surface of ['diff', 'file']) {
+    assert.equal(reviewAction(real('shift-enter'), { surface, canEdit: true, canSendComments: true }), 'send-comments');
+    assert.equal(reviewAction(real('shift-enter'), { surface, canEdit: true, canSendComments: false }), null, 'never "edit"');
+    assert.equal(reviewAction({ key: 'enter', keystroke: 'shift-enter' }, { surface, canEdit: true }), null, 'no modifiers object at all');
+    assert.equal(reviewAction(real('cmd-enter'), { surface, canEdit: true, canSendComments: true }), null);
+    assert.equal(reviewAction(real('ctrl-shift-enter'), { surface, canEdit: true, canSendComments: true }), null);
+    assert.equal(reviewAction(real('enter'), { surface, canEdit: true }), 'edit', 'plain Enter still edits');
+  }
+  assert.equal(reviewAction(real('shift-l'), { surface: 'diff', canHistory: true }), null, 'a shifted key is not the plain shortcut');
+}
