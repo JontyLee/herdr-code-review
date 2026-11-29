@@ -2,8 +2,8 @@
 // markers in the gutter (green added, blue modified, red deleted-here) and a tint on changed lines.
 import { div } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar, v_virtual_list } from "gpui-base";
-import { props, readTextFile, theme, settings, watchFolder, shared } from "herdr";
-import { InlineComments, lineComments, INLINE_COMMENT_HEIGHT } from "./comments.js";
+import { props, readTextFile, theme, settings, watchFolder, shared, spaces } from "herdr";
+import { InlineComments, lineComments, INLINE_COMMENT_HEIGHT, unsentCount, sendAllUnsent } from "./comments.js";
 import { rangeContext, isOutdated, selectionCovers } from "./comment-model.js";
 import { Coalescer } from "./read-cache.js";
 import { readGit, invalidateReads, REPOSITORY_EVENT } from "./repository.js";
@@ -169,11 +169,13 @@ export class FileTab {
       surface: "file", typing: !this.handle.is_focused(), canEdit: this.canEdit(),
       canStage: false, canUnstage: false, canOpen: false,
       canHistory: Boolean(this.source.root), historyMode: null, editorLabel: editorLabel(),
+      unsentComments: unsentCount(this.source), canSendComments: unsentCount(this.source) > 0,
     };
   }
   performAction(action, cx) {
     if (action === "edit" && this.canEdit()) openInEditor(cx, this.source, this.file, this.line ?? 1);
     else if (action === "history" && this.source.root) showHistory(this.source);
+    else if (action === "send-comments") sendAllUnsent(this.source, spaces().find(s => s.active)?.id, cx);
   }
   keyEvent(e, cx) {
     if (e.key === "escape" && this.selected !== null) {

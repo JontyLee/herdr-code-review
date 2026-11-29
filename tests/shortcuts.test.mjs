@@ -47,3 +47,19 @@ for (const surface of ['panel', 'diff', 'file']) {
 }
 assert.equal(reviewAction(key('z'), { surface: 'history', canZoom: true }), null);
 console.log('Scoped review keyboard decisions and text-input/history safeguards passed.');
+
+// Shift+Enter sends every unsent saved comment (Enter alone saved the comment and closed its card).
+{
+  const send = { shift: true };
+  for (const surface of ['diff', 'file', 'panel']) {
+    assert.equal(reviewAction(key('enter', send), { surface, canSendComments: true }), 'send-comments');
+    assert.equal(reviewAction(key('enter', send), { surface, canSendComments: false }), null, 'nothing waiting to send');
+    assert.equal(reviewAction(key('enter', send), { surface }), null, 'callers that do not opt in are unaffected');
+    assert.equal(reviewAction(key('enter', send), { surface, canSendComments: true, typing: true }), null, 'never while typing: Shift+Enter is a new line there');
+    for (const extra of [{ platform: true }, { control: true }, { alt: true }]) {
+      assert.equal(reviewAction(key('enter', { ...send, ...extra }), { surface, canSendComments: true }), null, 'other chords stay unhandled');
+    }
+    assert.equal(reviewAction(key('enter'), { surface, canEdit: true, canSendComments: true }), 'edit', 'plain Enter still edits');
+  }
+  assert.equal(reviewAction(key('enter', send), { surface: 'history', canSendComments: true, canOpen: true }), null, 'history never sends');
+}

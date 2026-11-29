@@ -3,7 +3,7 @@
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar, v_virtual_list, InputState, VirtualListScrollHandle, h_resizable, resizable_panel } from "gpui-base";
 import { props, spaces, panes, focused, shared, setShared, exec, readTextFile, watchFolder, theme, settings } from "herdr";
-import { InlineComments, lineComments, INLINE_COMMENT_HEIGHT, CLOSE_THREAD_KEY } from "./comments.js";
+import { InlineComments, lineComments, INLINE_COMMENT_HEIGHT, CLOSE_THREAD_KEY, unsentCount, sendAllUnsent } from "./comments.js";
 import { contextForRow, rangeContext, isOutdated, selectionForRows, selectionCovers, lineLabel } from "./comment-model.js";
 import { resolveReviewBase, comparisonArgs } from "./comparison.js";
 import { diffFlags,wordChanges,changedTargets,searchRows,stepTarget,fileTree,commentPlacement,commentBox,wrapBreaks,wrapColumns,hangFor } from "./review-model.js";
@@ -687,12 +687,14 @@ export class DiffTab {
   shortcutContext() {
     return { surface: "diff", typing: false, canEdit: Boolean(this.editorTarget()),
       canHistory: Boolean(this.base?.source?.root), editorLabel: editorLabel(),
-      canZoom: !this.pinned && Boolean(diffPane()), zoomed: Boolean(diffPane()?.zoomed) };
+      canZoom: !this.pinned && Boolean(diffPane()), zoomed: Boolean(diffPane()?.zoomed),
+      unsentComments: unsentCount(this.base?.source), canSendComments: unsentCount(this.base?.source) > 0 };
   }
 
   performShortcut(action, cx) {
     if (action === "history" && this.base?.source?.root) showHistory(this.base.source);
     else if (action === "zoom") zoomDiff();
+    else if (action === "send-comments") sendAllUnsent(this.base?.source, this.space, cx);
     else if (action === "edit") {
       const target = this.editorTarget();
       if (target) openInEditor(cx, this.base.source, target.path, target.line);

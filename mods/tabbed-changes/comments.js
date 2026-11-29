@@ -1,7 +1,7 @@
 // A retained inline thread: mounted beneath its code line, never in a separate panel.
 import { View, div } from 'gpui-kit';
 import { v_flex, h_flex, TextareaState, Textarea } from 'gpui-base';
-import { spaces, agents, shared, setShared, theme, hc } from 'herdr';
+import { spaces, agents, shared, setShared, theme, hc, notify } from 'herdr';
 import { makeComment, updateComment, threadEnter, newestUnsent, forSource, forLine, sendAndRemove, sendAllAndRemove, defaultTarget, isOutdated, lineLabel } from './comment-model.js';
 export { defaultTarget };
 import { icon } from './ui.js';
@@ -30,6 +30,25 @@ export const updateSavedComment = (id, text) => {
 };
 export const sendSavedComment = (note, target, space) =>
   sendAndRemove({ note, target, space, agents: agents(), send: args => hc(args), read: allNotes, write: next => setShared(KEY, next) });
+export const unsentCount = source => (source?.root ? commentsFor(source) : []).filter(n => !n.sentAt).length;
+// Shift+Enter in the diff or file view: send every unsent saved comment for this repository to the idle agent in the
+// space, as one message. Says by toast what happened, because no card is open to show it.
+let lastTarget = null;
+export function sendAllUnsent(source, space, cx) {
+  const unsent = (source?.root ? commentsFor(source) : []).filter(n => !n.sentAt);
+  if (!unsent.length) { notify({ title: 'No comments to send', body: 'Select a line, press ⌘⇧I, and press Enter to save one.', level: 'info', timeout: 3500 }); return; }
+  const idle = idleCommentAgents(space);
+  if (!idle.length) { notify({ title: 'No idle agent in this space', body: 'Start one, or wait for it to finish, then press Shift+Enter again.', level: 'warning', timeout: 4500 }); return; }
+  lastTarget = defaultTarget(lastTarget, idle);
+  if (!lastTarget) { notify({ title: 'Several agents are idle', body: 'Open Comments (the speech-bubble button in Source Control) and choose which one to send to.', level: 'warning', timeout: 5000 }); return; }
+  const target = lastTarget, agent = agents().find(a => a.address === target), name = agent?.program?.name ?? agent?.app ?? 'the agent';
+  cx.spawn(async () => {
+    try {
+      await sendSavedComments(unsent, target, space);
+      notify({ title: `Sent ${unsent.length} comment${unsent.length === 1 ? '' : 's'}`, body: `to ${name} (${target})`, level: 'success', timeout: 3500 });
+    } catch (e) { notify({ title: 'Could not send the comments', body: String(e.message ?? e), level: 'error', timeout: 6000 }); }
+  });
+}
 export const sendSavedComments = (notes, target, space) =>
   sendAllAndRemove({ notes, target, space, agents: agents(), send: args => hc(args), read: allNotes, write: next => setShared(KEY, next) });
 // The virtual row reserves the same space before and after saving.
@@ -146,6 +165,8 @@ export class InlineComments extends View {
       this.note = 'Comment saved.';
       this.composing = false;
       closeThread(this.context);
+      const waiting = unsentCount(this.context.source);
+      notify({ title: 'Comment saved', body: `Press Shift+Enter to send ${waiting === 1 ? 'it' : `all ${waiting} comments`} to your agent.`, level: 'success', timeout: 3000 });
     } catch(e) { this.error=String(e.message ?? e); }
     cx.notify();
   }
@@ -213,7 +234,7 @@ export class InlineComments extends View {
   render() {
     const t = theme(), context = this.context, notes = lineComments(context);
     const label = context ? `Line ${lineLabel(context)} · ${context.side === 'old' ? 'Original' : 'Current'} code` : 'Review comment';
-    const hint = this.editing ? 'Enter to update · Shift+Enter new line · Esc to cancel' : this.composing ? 'Enter to save · Shift+Enter new line · Esc to close' : notes.some(n => !n.sentAt) ? 'Enter to send to the selected agent · Esc to close' : 'Esc to close';
+    const hint = this.editing ? 'Enter to update · Shift+Enter new line · Esc to cancel' : this.composing ? 'Enter to save and close · Shift+Enter new line · Esc to close' : notes.some(n => !n.sentAt) ? 'Enter to send to the selected agent · Esc to close' : 'Esc to close';
     return div().id('inline-thread').track_focus(this.handle).on_key_down((e, cx) => this.keyEvent(e, cx)).w_full().max_w(600).h(INLINE_COMMENT_HEIGHT).flex_none().p(6)
       // Translucent so the diff shows faintly through (the toolkit has no backdrop blur), with a soft shadow to lift it.
       .child(v_flex().size_full().min_h(0).px(11).py(8).gap(7).rounded(8)
