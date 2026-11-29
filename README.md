@@ -37,8 +37,8 @@ A VS Code-style Source Control mod with branch switching, explicit upstream push
 1. Open a changed file or a file tab.
 2. Hover over a line and click the **+** beside its number to comment. Double-click a line to select the row and keep its **+** visible. In a diff, drag across code rows to select a range, or click the first line and **Shift-click** the last.
 3. With a line or range selected, click its **+** or press **⌘⇧I** to open or focus the comment box.
-4. Write your feedback and click **Save comment**. The card switches to your saved notes. Choose **New comment** to write another.
-5. Choose an idle agent in the same Herdr space, then click **Send to agent** on the saved comment.
+4. Write your feedback and press Enter (or click **Save comment**). The card closes and the line keeps a comment badge; click the badge to reopen the thread, add another comment, edit one, or send it.
+5. In the reopened thread, choose an idle agent in the same Herdr space, then click **Send to agent** (or press Enter). A successful send closes the card too.
 
 Press **Esc** to close an inline thread. Reopen it to continue your draft.
 
@@ -167,7 +167,17 @@ cp -R mods/tabbed-changes ~/.config/herdr-app/mods/
 herdr-app check ~/.config/herdr-app/mods/tabbed-changes
 ```
 
-Herdr's shipped layouts are read-only. Clone your layout:
+That is the whole install: Herdr hot-loads the mod, and **no layout change is required**. Open the panel anywhere with:
+
+```sh
+herdr-app do pane.split --direction right --mod tabbed-changes
+```
+
+It opens Source Control as a pane beside the one you are in. It splits, zooms and closes like any pane, and Herdr saves it with its tab. Diffs, comments and the shortcut bar work the same as when it lives in a layout.
+
+### Optional: use it as your Changes panel
+
+If you want it to replace Herdr's built-in Changes panel for good, so the tab bar's **Changes** button opens it, point a layout at it. Herdr's shipped layouts are read-only (replaced on every start), so this needs your own copy of one; that is the only reason a layout clone appears here, and nothing else depends on it:
 
 ```sh
 herdr-app do layout.clone '{"name":"main","as":"tabbed-changes"}'
@@ -175,13 +185,13 @@ herdr-app do layout.clone '{"name":"main","as":"tabbed-changes"}'
 
 In `~/.config/herdr-app/layouts/tabbed-changes.json`, change the existing Changes block's `"mod": "changes"` to `"mod": "tabbed-changes"`. Keep the rest of the layout intact.
 
-If your layout uses a pane header, set its `header.content` to `{"mod":"tabbed-changes","props":{"role":"pane-header"}}` to show **Code Review** over review panes.
+If you use the optional layout above and it has a pane header, set its `header.content` to `{"mod":"tabbed-changes","props":{"role":"pane-header"}}` to show **Code Review** over review panes.
 
 The internal mod ID, folder, layout references, asset paths, and saved-state keys remain `tabbed-changes` for compatibility with existing installations.
 
 ### Jump to Changes with a key (optional)
 
-Add a hidden controller block to your layout's `floating` list and bind a key to it. The key then shows the panel and selects its Changes tab from anywhere:
+With the optional layout above, add a hidden controller block to its `floating` list and bind a key to it. The key then shows the panel and selects its Changes tab from anywhere:
 
 ```json
 // layouts/<name>.json, in "floating"
