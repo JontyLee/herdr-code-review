@@ -152,6 +152,9 @@ export class InlineComments extends View {
   keyEvent(event, cx) {
     const k = event.keystroke;
     if (k === 'enter') { cx.stop_propagation(); this.enter(cx); }
+    // In the saved-comments view (no text box), Shift+Enter sends every unsent comment. In the text box it stays a
+    // new line: do not stop it here, or the box would not get it.
+    else if (k === 'shift-enter' && !this.composing) { cx.stop_propagation(); sendAllUnsent(this.context?.source, this.space, cx); }
     else if (k === 'escape' && this.editing) { cx.stop_propagation(); this.cancelEdit(cx); }
   }
   save(cx) {
@@ -234,7 +237,7 @@ export class InlineComments extends View {
   render() {
     const t = theme(), context = this.context, notes = lineComments(context);
     const label = context ? `Line ${lineLabel(context)} · ${context.side === 'old' ? 'Original' : 'Current'} code` : 'Review comment';
-    const hint = this.editing ? 'Enter to update · Shift+Enter new line · Esc to cancel' : this.composing ? 'Enter to save and close · Shift+Enter new line · Esc to close' : notes.some(n => !n.sentAt) ? 'Enter to send to the selected agent · Esc to close' : 'Esc to close';
+    const hint = this.editing ? 'Enter to update · Shift+Enter new line · Esc to cancel' : this.composing ? 'Enter to save and close · Shift+Enter new line · Esc to close' : notes.some(n => !n.sentAt) ? 'Enter send this comment · Shift+Enter send all unsent · Esc to close' : 'Esc to close';
     return div().id('inline-thread').track_focus(this.handle).on_key_down((e, cx) => this.keyEvent(e, cx)).w_full().max_w(600).h(INLINE_COMMENT_HEIGHT).flex_none().p(6)
       // Translucent so the diff shows faintly through (the toolkit has no backdrop blur), with a soft shadow to lift it.
       .child(v_flex().size_full().min_h(0).px(11).py(8).gap(7).rounded(8)

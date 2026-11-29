@@ -713,6 +713,8 @@ export class DiffTab {
       cx.stop_propagation(); this.moveChange(event.keystroke === "alt-down" ? 1 : -1, cx); return;
     }
     if (!event.viaApp && !this.handle.is_focused()) return;
+    // While the comment card is open it owns the keyboard: Shift+Enter in its text box is a new line, not "Edit in Neovim".
+    if (this.selectedRow && !event.viaApp) return;
     const action = reviewAction(event, this.shortcutContext());
     if (action) { cx.stop_propagation(); this.performShortcut(action, cx); }
   }
@@ -729,6 +731,8 @@ export class DiffTab {
         this.selectedRow = null; this.pendingCommentOpen = false; this.resizeRows();
         // focus() is not allowed while rendering (it breaks the view): do it right after.
         cx.timer.after(0, () => this.handle.focus());
+        // Once more after the save toast has come and gone, in case it took the keyboard.
+        cx.timer.after(300, () => { if (!this.selectedRow) this.handle.focus(); });
       }
     }
     const shell = (children) => v_flex().id("scm-diff").track_focus(this.handle)
