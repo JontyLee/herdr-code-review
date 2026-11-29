@@ -7,6 +7,8 @@ export { defaultTarget };
 import { icon } from './ui.js';
 
 const KEY = 'tabbed-changes.comments.v1';
+// Theme colours can already carry alpha (e.g. the border), so keep #rrggbb and set our own.
+const alpha = (color, a) => color.slice(0, 7) + a;
 const allNotes = () => shared(KEY) ?? [];
 export const commentsFor = source => forSource(allNotes(), source);
 export const lineComments = context => forLine(allNotes(), context);
@@ -16,6 +18,8 @@ export const idleCommentAgents = space => agents().filter(a => a.space === space
 export const busyCommentAgents = space => agents().filter(a => a.space === space && !sendable(a));
 // Deleting a line's last comment asks the open diff to close its inline panel (see DiffTab.render).
 export const CLOSE_THREAD_KEY = 'tabbed-changes.close-thread';
+// Ask the open diff to close this line's inline panel. Used after a comment is saved, updated or sent, and when the last one is deleted.
+const closeThread = context => { if (context) setShared(CLOSE_THREAD_KEY, { at: Date.now(), path: context.path, line: context.line }); };
 export const removeSavedComment = id => setShared(KEY, allNotes().filter(note => note.id !== id));
 export const updateSavedComment = (id, text) => {
   const note = allNotes().find(n => n.id === id);
@@ -120,8 +124,9 @@ export class InlineComments extends View {
       updateSavedComment(this.editing, this.input.value());
       this.editing = null; this.composing = false;
       this.input.set_value(this.stash || ''); this.stash = '';
-      this.error = null; this.note = 'Comment updated. Press Enter to send it.';
+      this.error = null; this.note = 'Comment updated.';
       this.handle.focus();
+      closeThread(this.context);
     } catch(e) { this.error = String(e.message ?? e); }
     cx.notify();
   }
@@ -140,6 +145,7 @@ export class InlineComments extends View {
       this.error = null;
       this.note = 'Comment saved.';
       this.composing = false;
+      closeThread(this.context);
     } catch(e) { this.error=String(e.message ?? e); }
     cx.notify();
   }
@@ -150,7 +156,7 @@ export class InlineComments extends View {
     cx.spawn(async cx=>{
       try {
         await sendSavedComment(note, target, this.space);
-        if (key === this.draftKey()) this.note='Comment and code sent to the agent.';
+        if (key === this.draftKey()) { this.note='Comment and code sent to the agent.'; closeThread(this.context); }
       } catch(e) { if (key === this.draftKey()) this.error=String(e.message ?? e); }
       finally { this.busy=false; cx.notify(); }
     });
@@ -163,7 +169,7 @@ export class InlineComments extends View {
   }
   composer(t) {
     return v_flex().flex_1().min_h(0).gap(6)
-      .child(div().h(66).flex_none().px(9).py(5).bg(t.background).border(1).border_color(t.input).rounded(6)
+      .child(div().h(66).flex_none().px(9).py(5).bg(alpha(t.background, 'b8')).border(1).border_color(t.input).rounded(6)
         .child(Textarea.new(this.input).w_full().text_size(13)))
       .child(h_flex().justify_end().gap(6)
         .when(Boolean(this.editing), e => e.child(commentButton('line-comment-cancel', 'Cancel', t, cx => this.cancelEdit(cx))))
@@ -197,7 +203,7 @@ export class InlineComments extends View {
           this.note = 'Comment deleted.';
           this.error = null;
           // Nothing left on this line: close the inline panel instead of leaving an empty thread.
-          if (!lineComments(this.context).length && this.context) setShared(CLOSE_THREAD_KEY, { at: Date.now(), path: this.context.path, line: this.context.line });
+          if (!lineComments(this.context).length) closeThread(this.context);
           cx.notify();
         }, { enabled: !this.busy }))
         .child(note.sentAt ? div().text_size(11).text_color(t.ansi2).child(`Sent to ${note.sentTo}`) :
@@ -209,8 +215,9 @@ export class InlineComments extends View {
     const label = context ? `Line ${lineLabel(context)} · ${context.side === 'old' ? 'Original' : 'Current'} code` : 'Review comment';
     const hint = this.editing ? 'Enter to update · Shift+Enter new line · Esc to cancel' : this.composing ? 'Enter to save · Shift+Enter new line · Esc to close' : notes.some(n => !n.sentAt) ? 'Enter to send to the selected agent · Esc to close' : 'Esc to close';
     return div().id('inline-thread').track_focus(this.handle).on_key_down((e, cx) => this.keyEvent(e, cx)).w_full().max_w(600).h(INLINE_COMMENT_HEIGHT).flex_none().p(6)
+      // Translucent so the diff shows faintly through (the toolkit has no backdrop blur), with a soft shadow to lift it.
       .child(v_flex().size_full().min_h(0).px(11).py(8).gap(7).rounded(8)
-        .bg(t.popover).border(1).border_color(t.border).text_color(t.foreground).text_size(12)
+        .bg(alpha(t.popover, 'd6')).border(1).border_color(t.border).shadow_md().text_color(t.foreground).text_size(12)
         .on_mouse_down('left', (_e, cx) => cx.stop_propagation())
         .child(h_flex().h(38).flex_none().gap(8).items_center()
           .child(commentBadge(t))

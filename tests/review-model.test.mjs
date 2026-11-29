@@ -38,3 +38,11 @@ assert.deepEqual(M.wrapTokens([{ text: 'abcde', kind: 'string', changed: true }]
   [{ text: 'ab', kind: 'string', changed: true }],
   [{ text: 'cde', kind: 'string', changed: true }],
 ]);
+
+// Inline comment card: starts at the "+" column (80px) and shrinks to fit, instead of sliding over the line numbers.
+assert.equal(typeof M.commentBox,'function');
+assert.deepEqual(M.commentBox({viewportWidth:1000,anchor:80}),{left:74,width:600}); // wide pane: starts at the "+" column, capped at 600
+assert.deepEqual(M.commentBox({viewportWidth:572,anchor:80}),{left:74,width:498}); // the narrow pane in the bug report: shrinks, left edge stays put
+assert.deepEqual(M.commentBox({viewportWidth:300,anchor:80}),{left:20,width:280}); // too narrow for the minimum: pushed left only as far as needed
+assert.deepEqual(M.commentBox({viewportWidth:200,anchor:80}),{left:0,width:200}); // narrower than the minimum: whole pane
+assert.deepEqual(M.commentBox({viewportWidth:1000,anchor:80,maxWidth:400}),{left:74,width:400}); // honours the horizontal-pan cap

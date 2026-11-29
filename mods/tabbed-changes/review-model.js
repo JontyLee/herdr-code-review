@@ -77,6 +77,15 @@ export function commentPlacement(contentLeft,viewportLeft,contentWidth,viewportW
   return {inset,width:Math.max(40,Math.min(600,viewportWidth,contentWidth-inset))};
 }
 
+// The inline comment card starts at `anchor` (less its 6px padding, so the card's edge sits on the anchor) and
+// shrinks to fit the pane, rather than sliding left over the line numbers. Only a pane too narrow for
+// `minWidth` pushes it further left.
+export function commentBox({ viewportWidth, anchor, maxWidth = 600, minWidth = 280 }) {
+  const room = Math.max(0, viewportWidth), least = Math.min(minWidth, room);
+  const left = Math.max(0, Math.min(anchor - 6, room - least));
+  return { left, width: Math.max(least, Math.min(maxWidth, room - left)) };
+}
+
 // Leave room for the scrollbar, match marker and variation in monospace fonts.
 export function wrapColumns(width, gutter, fontSize) {
   return Math.max(4, Math.floor((width - gutter - 14) / (fontSize * 0.70)));

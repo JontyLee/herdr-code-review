@@ -6,7 +6,7 @@ import { props, spaces, panes, focused, shared, setShared, exec, readTextFile, w
 import { InlineComments, lineComments, INLINE_COMMENT_HEIGHT, CLOSE_THREAD_KEY } from "./comments.js";
 import { contextForRow, rangeContext, isOutdated, selectionForRows, selectionCovers, lineLabel } from "./comment-model.js";
 import { resolveReviewBase, comparisonArgs } from "./comparison.js";
-import { diffFlags,wordChanges,changedTargets,searchRows,stepTarget,fileTree,commentPlacement,wrapBreaks,wrapColumns,hangFor } from "./review-model.js";
+import { diffFlags,wordChanges,changedTargets,searchRows,stepTarget,fileTree,commentPlacement,commentBox,wrapBreaks,wrapColumns,hangFor } from "./review-model.js";
 import { Coalescer, Memo } from "./read-cache.js";
 import { readGit, invalidateReads, invalidateRepository, REPOSITORY_EVENT } from "./repository.js";
 import * as G from "./git.js";
@@ -21,6 +21,8 @@ import { shortcutFooter } from "./shortcuts.js";
 const LAYOUT_KEY = "tabbed-changes.layout"; // "inline" | "split", shared so every diff tab agrees
 const FILE_ROW = 32, MAX_ROWS = 8000, MAX_UNTRACKED = 40, FONT_SIZE = 12;
 const INLINE_GUTTER_START = 98, SPLIT_GUTTER_START = 40, MATCH_BORDER = 3;
+// Where the "+"/"−" column starts in an inline row (two 40px line-number gutters): the comment card lines up here.
+const INLINE_SIGN_START = INLINE_GUTTER_START - 18;
 const selectedDiffRow = (row, t) => row.relative().bg(t.accent + "60")
   .child(div().absolute().top(0).bottom(0).left(0).w(4).bg(t.accent));
 
@@ -510,12 +512,12 @@ export class DiffTab {
   }
   // Where the inline comment card starts: under the "+" of the side being commented (right column in split view),
   // pulled back only as far as needed to stay inside the pane.
-  commentLeft(index, split) {
+  commentBox(index, split) {
     const inset = this.matchSet?.has(index) ? MATCH_BORDER : 0;
     const total = this.contentWidth ?? this.viewportWidth;
-    let anchor = split ? SPLIT_GUTTER_START : INLINE_GUTTER_START;
+    let anchor = split ? SPLIT_GUTTER_START : INLINE_SIGN_START;
     if (split && this.selection?.side !== "old") anchor += inset + (total - inset - 1) / 2 + 1;
-    return Math.max(0, Math.min(anchor - 6, this.viewportWidth - this.commentPosition.width));
+    return commentBox({ viewportWidth: this.viewportWidth, anchor, maxWidth: this.commentPosition.width });
   }
   rowWithComments(row,t,split,index, pointer, font) {
     const height = this.baseSizes[index], breaks = this.rowWraps[index];
@@ -523,7 +525,10 @@ export class DiffTab {
       .child(div().w_full().h(height).flex_none().relative().font_family(font)
         .child(split ? this.splitRow(row, t, height, breaks, index) : this.inlineRow(row, t, height, breaks?.[0], index))
         .when(Boolean(pointer), e => e.child(pointer)))
-      .when(!this.isHistorical && this.selectedRow===row,e=>e.child(h_flex().w_full().child(div().w(this.commentPosition.inset + this.commentLeft(index, split)).flex_none()).child(div().w(this.commentPosition.width).flex_none().child(this.thread))));
+      .when(!this.isHistorical && this.selectedRow===row,e=>{
+        const box = this.commentBox(index, split);
+        return e.child(h_flex().w_full().child(div().w(this.commentPosition.inset + box.left).flex_none()).child(div().w(box.width).flex_none().child(this.thread)));
+      });
   }
 
   fileFor(path) {
